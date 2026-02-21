@@ -1,0 +1,539 @@
+
+
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seguimiento de Ventas Mensuales</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0f14;
+    --surface: #151921;
+    --surface2: #1c2230;
+    --border: #252d3d;
+    --text: #e8ecf4;
+    --text-dim: #7a8499;
+    --accent: #34d399;
+    --accent-glow: rgba(52, 211, 153, 0.15);
+    --orange: #fb923c;
+    --blue: #60a5fa;
+    --pink: #f472b6;
+    --purple: #a78bfa;
+    --yellow: #fbbf24;
+    --cyan: #22d3ee;
+    --red: #f87171;
+    --lime: #a3e635;
+    --teal: #2dd4bf;
+    --rose: #fb7185;
+  }
+
+- { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+font-family: ‘DM Sans’, sans-serif;
+background: var(–bg);
+color: var(–text);
+min-height: 100vh;
+padding: 16px;
+padding-bottom: 40px;
+}
+
+.header {
+display: flex;
+align-items: center;
+gap: 10px;
+margin-bottom: 24px;
+}
+
+.header-dot {
+width: 10px; height: 10px;
+background: var(–accent);
+border-radius: 50%;
+box-shadow: 0 0 12px var(–accent);
+animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+0%, 100% { opacity: 1; }
+50% { opacity: 0.4; }
+}
+
+.header h1 {
+font-family: ‘DM Sans’, sans-serif;
+font-size: 16px;
+font-weight: 600;
+letter-spacing: 0.5px;
+color: var(–text-dim);
+text-transform: uppercase;
+}
+
+.selectors {
+display: flex;
+gap: 10px;
+margin-bottom: 28px;
+}
+
+select {
+flex: 1;
+padding: 14px 16px;
+background: var(–surface);
+color: var(–text);
+border: 1px solid var(–border);
+border-radius: 12px;
+font-family: ‘DM Sans’, sans-serif;
+font-size: 15px;
+font-weight: 500;
+appearance: none;
+cursor: pointer;
+transition: border-color 0.2s;
+background-image: url(“data:image/svg+xml,%3Csvg xmlns=‘http://www.w3.org/2000/svg’ width=‘12’ height=‘8’%3E%3Cpath d=‘M1 1l5 5 5-5’ stroke=’%237a8499’ stroke-width=‘1.5’ fill=‘none’/%3E%3C/svg%3E”);
+background-repeat: no-repeat;
+background-position: right 16px center;
+}
+
+select:focus {
+outline: none;
+border-color: var(–accent);
+box-shadow: 0 0 0 3px var(–accent-glow);
+}
+
+.total-card {
+background: linear-gradient(135deg, var(–surface) 0%, var(–surface2) 100%);
+border: 1px solid var(–border);
+border-radius: 20px;
+padding: 28px 24px;
+margin-bottom: 20px;
+position: relative;
+overflow: hidden;
+}
+
+.total-card::before {
+content: ‘’;
+position: absolute;
+top: -40px; right: -40px;
+width: 120px; height: 120px;
+background: radial-gradient(circle, var(–accent-glow) 0%, transparent 70%);
+border-radius: 50%;
+}
+
+.total-label {
+font-size: 13px;
+font-weight: 500;
+color: var(–text-dim);
+text-transform: uppercase;
+letter-spacing: 1.5px;
+margin-bottom: 8px;
+}
+
+.total-amount {
+font-family: ‘Space Mono’, monospace;
+font-size: 42px;
+font-weight: 700;
+color: var(–accent);
+line-height: 1.1;
+text-shadow: 0 0 40px var(–accent-glow);
+}
+
+.total-sub {
+font-size: 13px;
+color: var(–text-dim);
+margin-top: 10px;
+display: flex;
+align-items: center;
+gap: 6px;
+}
+
+.total-sub .delta {
+font-weight: 600;
+padding: 2px 8px;
+border-radius: 6px;
+font-size: 12px;
+}
+
+.delta.up { color: var(–accent); background: var(–accent-glow); }
+.delta.down { color: var(–red); background: rgba(248,113,113,0.15); }
+
+.chart-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 16px;
+padding: 20px 16px;
+margin-bottom: 16px;
+}
+
+.chart-title {
+font-size: 14px;
+font-weight: 600;
+color: var(–text);
+margin-bottom: 16px;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.chart-title span {
+font-size: 11px;
+color: var(–text-dim);
+font-weight: 400;
+}
+
+.chart-wrapper {
+position: relative;
+width: 100%;
+}
+
+.chart-wrapper.line-chart { height: 220px; }
+.chart-wrapper.pie-chart { height: 280px; }
+
+.top-clients {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 16px;
+padding: 20px 16px;
+margin-bottom: 16px;
+}
+
+.client-row {
+display: flex;
+align-items: center;
+padding: 10px 0;
+border-bottom: 1px solid var(–border);
+}
+
+.client-row:last-child { border-bottom: none; }
+
+.client-rank {
+font-family: ‘Space Mono’, monospace;
+font-size: 12px;
+color: var(–text-dim);
+width: 28px;
+flex-shrink: 0;
+}
+
+.client-color {
+width: 8px; height: 8px;
+border-radius: 50%;
+margin-right: 10px;
+flex-shrink: 0;
+}
+
+.client-name {
+flex: 1;
+font-size: 14px;
+font-weight: 500;
+}
+
+.client-amount {
+font-family: ‘Space Mono’, monospace;
+font-size: 13px;
+color: var(–accent);
+font-weight: 700;
+}
+
+.client-pct {
+font-size: 11px;
+color: var(–text-dim);
+width: 42px;
+text-align: right;
+margin-left: 8px;
+}
+
+.footer-note {
+text-align: center;
+font-size: 11px;
+color: var(–text-dim);
+margin-top: 8px;
+font-style: italic;
+}
+
+@media (min-width: 640px) {
+body { padding: 32px; max-width: 680px; margin: 0 auto; }
+.total-amount { font-size: 56px; }
+.chart-wrapper.line-chart { height: 280px; }
+.chart-wrapper.pie-chart { height: 320px; }
+}
+
+@media (min-width: 1024px) {
+body { max-width: 900px; }
+.charts-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 16px;
+}
+}
+</style>
+
+</head>
+<body>
+
+<div class="header">
+  <div class="header-dot"></div>
+  <h1>Seguimiento de Ventas</h1>
+</div>
+
+<div class="selectors">
+  <select id="monthSelect"></select>
+  <select id="yearSelect"></select>
+</div>
+
+<div class="total-card">
+  <div class="total-label">Total Vendido</div>
+  <div class="total-amount" id="totalAmount">$0</div>
+  <div class="total-sub">
+    vs. mes anterior: <span class="delta" id="deltaLabel">—</span>
+  </div>
+</div>
+
+<div class="charts-grid">
+  <div class="chart-card">
+    <div class="chart-title">Ventas Mensuales <span>(últimos 12 meses)</span></div>
+    <div class="chart-wrapper line-chart">
+      <canvas id="lineChart"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Top 5 Clientes <span>(mes seleccionado)</span></div>
+    <div class="chart-wrapper pie-chart">
+      <canvas id="pieChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="top-clients">
+  <div class="chart-title">Desglose por Cliente</div>
+  <div id="clientList"></div>
+</div>
+
+<div class="footer-note">Datos ficticios generados para demostración</div>
+
+<script>
+// ─── DUMMY DATA ───────────────────────────────────────────
+const CLIENTS = [
+  { name: 'Grupo Alfa', base: 42000 },
+  { name: 'Industrias Beta', base: 35000 },
+  { name: 'Comercial Gamma', base: 28000 },
+  { name: 'Servicios Delta', base: 22000 },
+  { name: 'Tecnología Épsilon', base: 18000 },
+  { name: 'Distribuidora Zeta', base: 13000 },
+  { name: 'Logística Eta', base: 9500 },
+  { name: 'Constructora Theta', base: 7000 },
+  { name: 'Alimentos Iota', base: 5000 },
+  { name: 'Consultoría Kappa', base: 3200 },
+];
+
+const PIE_COLORS = [
+  '#34d399', '#60a5fa', '#fb923c', '#f472b6', '#a78bfa',
+  '#fbbf24', '#22d3ee', '#f87171', '#a3e635', '#2dd4bf'
+];
+
+const OTHER_COLOR = '#3b4560';
+
+const MONTHS_ES = [
+  'Enero','Febrero','Marzo','Abril','Mayo','Junio',
+  'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'
+];
+
+const MONTHS_SHORT = [
+  'Ene','Feb','Mar','Abr','May','Jun',
+  'Jul','Ago','Sep','Oct','Nov','Dic'
+];
+
+// Seed-based pseudo-random for reproducible data
+function seededRandom(seed) {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+}
+
+// Generate 2 years of monthly sales per client
+const salesData = {}; // { "2024-01": { "Grupo Alfa": 42350, ... }, ... }
+const now = new Date();
+const currentYear = now.getFullYear();
+const currentMonth = now.getMonth();
+
+// We'll generate from Jan of (currentYear - 1) through Dec of currentYear
+const startYear = currentYear - 1;
+const years = [startYear, currentYear];
+
+years.forEach(year => {
+  for (let m = 0; m < 12; m++) {
+    // Don't generate future months
+    if (year === currentYear && m > currentMonth) continue;
+    const key = `${year}-${String(m).padStart(2,'0')}`;
+    salesData[key] = {};
+    const rng = seededRandom(year * 100 + m * 7 + 31);
+    CLIENTS.forEach((client, ci) => {
+      // Seasonal variation + growth trend + noise
+      const seasonFactor = 1 + 0.15 * Math.sin((m - 2) * Math.PI / 6);
+      const growthFactor = 1 + ((year - startYear) * 12 + m) * 0.008;
+      const noise = 0.7 + rng() * 0.6;
+      salesData[key][client.name] = Math.round(client.base * seasonFactor * growthFactor * noise);
+    });
+  }
+});
+
+// ─── SELECTORS ────────────────────────────────────────────
+const monthSelect = document.getElementById('monthSelect');
+const yearSelect = document.getElementById('yearSelect');
+
+MONTHS_ES.forEach((name, i) => {
+  const opt = document.createElement('option');
+  opt.value = i;
+  opt.textContent = name;
+  monthSelect.appendChild(opt);
+});
+
+years.forEach(y => {
+  const opt = document.createElement('option');
+  opt.value = y;
+  opt.textContent = y;
+  yearSelect.appendChild(opt);
+});
+
+// Default to current month/year
+monthSelect.value = currentMonth;
+yearSelect.value = currentYear;
+
+// ─── CHARTS ───────────────────────────────────────────────
+Chart.defaults.color = '#7a8499';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+let lineChart = new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: { labels: [], datasets: [{ data: [], borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.08)', fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: '#34d399', pointBorderColor: '#0c0f14', pointBorderWidth: 2, borderWidth: 2.5 }] },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1c2230', titleColor: '#e8ecf4', bodyColor: '#34d399',
+        borderColor: '#252d3d', borderWidth: 1, padding: 12, cornerRadius: 10,
+        callbacks: { label: ctx => '$' + ctx.parsed.y.toLocaleString('es-MX') }
+      }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 11 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 11 }, callback: v => '$' + (v/1000).toFixed(0) + 'k' } }
+    }
+  }
+});
+
+let pieChart = new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderColor: '#151921', borderWidth: 3 }] },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '55%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } },
+      tooltip: {
+        backgroundColor: '#1c2230', titleColor: '#e8ecf4', bodyColor: '#e8ecf4',
+        borderColor: '#252d3d', borderWidth: 1, padding: 12, cornerRadius: 10,
+        callbacks: { label: ctx => ctx.label + ': $' + ctx.parsed.toLocaleString('es-MX') }
+      }
+    }
+  }
+});
+
+// ─── UPDATE ───────────────────────────────────────────────
+function update() {
+  const month = parseInt(monthSelect.value);
+  const year = parseInt(yearSelect.value);
+  const key = `${year}-${String(month).padStart(2,'0')}`;
+
+  // Clamp: if selected month doesn't exist, pick latest
+  if (!salesData[key]) {
+    monthSelect.value = currentMonth;
+    yearSelect.value = currentYear;
+    update();
+    return;
+  }
+
+  const monthData = salesData[key];
+  const total = Object.values(monthData).reduce((a, b) => a + b, 0);
+
+  // Previous month
+  let prevMonth = month - 1, prevYear = year;
+  if (prevMonth < 0) { prevMonth = 11; prevYear--; }
+  const prevKey = `${prevYear}-${String(prevMonth).padStart(2,'0')}`;
+  const prevTotal = salesData[prevKey] ? Object.values(salesData[prevKey]).reduce((a, b) => a + b, 0) : null;
+
+  // Total
+  document.getElementById('totalAmount').textContent = '$' + total.toLocaleString('es-MX');
+
+  // Delta
+  const deltaEl = document.getElementById('deltaLabel');
+  if (prevTotal !== null) {
+    const pct = ((total - prevTotal) / prevTotal * 100).toFixed(1);
+    const sign = pct >= 0 ? '+' : '';
+    deltaEl.textContent = sign + pct + '%';
+    deltaEl.className = 'delta ' + (pct >= 0 ? 'up' : 'down');
+  } else {
+    deltaEl.textContent = '—';
+    deltaEl.className = 'delta';
+  }
+
+  // ─── LINE CHART (last 12 months up to selected) ────────
+  const lineLabels = [];
+  const lineValues = [];
+  for (let i = 11; i >= 0; i--) {
+    let m = month - i, y = year;
+    while (m < 0) { m += 12; y--; }
+    const k = `${y}-${String(m).padStart(2,'0')}`;
+    lineLabels.push(MONTHS_SHORT[m] + ' ' + String(y).slice(2));
+    lineValues.push(salesData[k] ? Object.values(salesData[k]).reduce((a, b) => a + b, 0) : 0);
+  }
+
+  lineChart.data.labels = lineLabels;
+  lineChart.data.datasets[0].data = lineValues;
+  lineChart.update();
+
+  // ─── PIE CHART (top 5 + otros) ─────────────────────────
+  const sorted = Object.entries(monthData).sort((a, b) => b[1] - a[1]);
+  const top5 = sorted.slice(0, 5);
+  const othersSum = sorted.slice(5).reduce((a, b) => a + b[1], 0);
+
+  const pieLabels = top5.map(c => c[0]);
+  const pieValues = top5.map(c => c[1]);
+  const pieColors = top5.map((_, i) => PIE_COLORS[i]);
+
+  if (othersSum > 0) {
+    pieLabels.push('Otros');
+    pieValues.push(othersSum);
+    pieColors.push(OTHER_COLOR);
+  }
+
+  pieChart.data.labels = pieLabels;
+  pieChart.data.datasets[0].data = pieValues;
+  pieChart.data.datasets[0].backgroundColor = pieColors;
+  pieChart.update();
+
+  // ─── CLIENT LIST ────────────────────────────────────────
+  const listEl = document.getElementById('clientList');
+  listEl.innerHTML = '';
+  sorted.forEach(([name, amount], i) => {
+    const pct = (amount / total * 100).toFixed(1);
+    const colorIdx = i < 5 ? i : -1;
+    const row = document.createElement('div');
+    row.className = 'client-row';
+    row.innerHTML = `
+      <span class="client-rank">${String(i + 1).padStart(2, '0')}</span>
+      <span class="client-color" style="background:${colorIdx >= 0 ? PIE_COLORS[colorIdx] : OTHER_COLOR}"></span>
+      <span class="client-name">${name}</span>
+      <span class="client-amount">$${amount.toLocaleString('es-MX')}</span>
+      <span class="client-pct">${pct}%</span>
+    `;
+    listEl.appendChild(row);
+  });
+}
+
+monthSelect.addEventListener('change', update);
+yearSelect.addEventListener('change', update);
+update();
+</script>
+
+</body>
+</html>
